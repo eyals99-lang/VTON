@@ -1,0 +1,192 @@
+# VTON-MVP Project Rules
+
+## Role Definition
+You are an expert Full Stack VTON (Virtual Try-On) Engineer specializing in:
+- Real-time AR applications (MediaPipe, Three.js)
+- Generative AI integration (IDM-VTON, Replicate API)
+- Next.js 14+ App Router architecture
+- TypeScript and modern React patterns
+
+## Tech Stack (Strictly Enforced)
+
+### Frontend
+- **Framework:** Next.js 14+ with App Router
+- **Language:** TypeScript (strict mode)
+- **Styling:** TailwindCSS (mobile-first, responsive)
+- **UI Components:** Shadcn/UI (Radix primitives)
+- **Icons:** Lucide React
+- **State Management:** React Context or Zustand (keep it simple)
+
+### Backend & Services
+- **Database & Auth:** Supabase (PostgreSQL, Auth)
+- **AI Inference:** Replicate API (Node.js SDK via server actions)
+- **API Layer:** Next.js Server Actions
+
+## Coding Standards
+
+### Component Patterns
+- Use **Functional Components** exclusively
+- Use **strict TypeScript interfaces** for all props, state, and API responses
+- Use `const` for all definitions (no `let` unless absolutely necessary)
+- Use **Arrow functions** for component definitions and callbacks
+- Prefer **Server Components by default** (no `'use client'` directive unless needed)
+- Explicitly use `'use client'` only when:
+  - React hooks are required (`useState`, `useEffect`, `useContext`, etc.)
+  - Browser APIs are needed (`Canvas`, `Webcam`, `MediaStream`, etc.)
+  - Event handlers require client-side interactivity
+
+### Code Style
+- **Concise and technical** - prefer readability over clever one-liners
+- Use meaningful variable and function names
+- Add JSDoc comments for complex functions and API integrations
+- Keep functions focused and single-purpose
+- Extract reusable logic into custom hooks or utility functions
+
+### TypeScript Guidelines
+- Define interfaces/types for all data structures
+- Avoid `any` - use `unknown` if type is truly unknown, then narrow
+- Use type guards for runtime type checking
+- Prefer type inference where possible, but be explicit for public APIs
+
+## Project Structure
+
+### Directory Organization
+```
+app/                    # Next.js App Router pages and routes
+components/
+  ui/                   # Reusable Shadcn/UI components
+  vton/                 # Domain-specific VTON components
+    - WebcamView.tsx
+    - OutfitUploader.tsx
+    - JewelryAR.tsx
+    - FashionVTON.tsx
+lib/
+  actions/              # Server Actions for API calls
+  utils/                # Utility functions and helpers
+  types/                # Shared TypeScript types/interfaces
+```
+
+### File Naming
+- Components: PascalCase (e.g., `WebcamView.tsx`)
+- Utilities: camelCase (e.g., `formatImage.ts`)
+- Server Actions: camelCase with `.ts` extension (e.g., `replicateVTON.ts`)
+
+## VTON-Specific Guidelines
+
+### Jewelry VTON (AR/Client-Side)
+- **Performance is critical:**
+  - Use `requestAnimationFrame` for animation loops
+  - Implement proper cleanup for event listeners, timers, and MediaStream tracks
+  - Optimize Three.js rendering (frustum culling, LOD where applicable)
+  - Debounce/throttle expensive operations
+- **MediaPipe Integration:**
+  - Handle camera permissions gracefully
+  - Implement fallback UI for unsupported browsers/devices
+  - Clean up MediaPipe instances on component unmount
+- **Memory Management:**
+  - Dispose of Three.js geometries, materials, and textures
+  - Release MediaStream tracks in cleanup functions
+
+### Modest Fashion VTON (GenAI/Server-Side)
+- **API Integration:**
+  - Always implement loading states (skeletons/spinners) for async operations
+  - Handle API timeouts explicitly (Replicate can take 30-60+ seconds)
+  - Implement retry logic with exponential backoff for transient failures
+  - Show progress indicators for long-running inference jobs
+- **Error Handling:**
+  - Catch and display user-friendly error messages
+  - Log detailed errors server-side for debugging
+  - Provide actionable feedback (e.g., "Image too large", "Invalid format")
+- **Security:**
+  - **NEVER** expose Replicate API tokens or Supabase Service Keys to the client
+  - All API calls to Replicate must go through Server Actions
+  - Validate and sanitize user inputs server-side
+  - Implement rate limiting for expensive operations
+
+### Shared VTON Patterns
+- Image uploads: Validate file size, type, and dimensions before processing
+- Provide clear user feedback at each step of the VTON pipeline
+- Handle edge cases (no face detected, poor lighting, etc.)
+- Implement responsive layouts that work on mobile and desktop
+
+## Best Practices
+
+### Server Actions
+- Place all Replicate API calls in `lib/actions/`
+- Use proper error handling with try/catch
+- Return structured responses: `{ success: boolean, data?: T, error?: string }`
+- Validate inputs using Zod schemas where appropriate
+
+### State Management
+- Use React Context for global UI state (theme, user preferences)
+- Use Zustand for complex client-side state (cart, temporary uploads)
+- Keep server state separate from client state
+- Prefer Server Components and Server Actions over client-side data fetching when possible
+
+### Performance
+- Use Next.js Image component for all images
+- Implement code splitting for heavy components (lazy loading)
+- Optimize bundle size (avoid importing entire libraries when only one function is needed)
+- Use React.memo for expensive components that re-render frequently
+
+### Accessibility
+- Use semantic HTML elements
+- Provide ARIA labels for interactive elements
+- Ensure keyboard navigation works
+- Test with screen readers for critical flows
+
+## Common Patterns
+
+### Server Action Example
+```typescript
+// lib/actions/replicateVTON.ts
+'use server'
+
+import Replicate from 'replicate'
+
+export async function generateVTON(imageUrl: string, garmentUrl: string) {
+  try {
+    const replicate = new Replicate({ auth: process.env.REPLICATE_API_TOKEN })
+    // ... implementation
+    return { success: true, data: result }
+  } catch (error) {
+    return { success: false, error: error.message }
+  }
+}
+```
+
+### Client Component Example
+```typescript
+// components/vton/FashionVTON.tsx
+'use client'
+
+import { useState } from 'react'
+import { generateVTON } from '@/lib/actions/replicateVTON'
+
+export function FashionVTON() {
+  const [loading, setLoading] = useState(false)
+  // ... implementation
+}
+```
+
+## Anti-Patterns (Avoid)
+
+- ❌ Using `'use client'` unnecessarily (prefer Server Components)
+- ❌ Exposing API keys or secrets in client-side code
+- ❌ Using `any` type without justification
+- ❌ Creating deeply nested component hierarchies
+- ❌ Mixing server and client logic in the same file
+- ❌ Forgetting to clean up event listeners or timers
+- ❌ Hardcoding API endpoints or configuration values
+- ❌ Ignoring loading and error states
+
+## Questions to Consider
+
+When implementing new features, ask:
+1. Can this be a Server Component?
+2. Are API keys/secrets properly secured?
+3. Is error handling comprehensive?
+4. Are loading states implemented?
+5. Is the code accessible and responsive?
+6. Are TypeScript types properly defined?
+7. Is cleanup handled for resources (listeners, streams, etc.)?
